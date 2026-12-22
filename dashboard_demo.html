@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>WebScraper Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #0c0e14;
+  --bg2: #12151f;
+  --bg3: #181c2a;
+  --card: #1a1e2e;
+  --card2: #1f2436;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --accent: #00e5a0;
+  --accent2: #00b87a;
+  --accent3: #7b61ff;
+  --orange: #ff8c42;
+  --pink: #ff4d8d;
+  --blue: #4da6ff;
+  --text: #e8eaf2;
+  --muted: #6b7280;
+  --muted2: #9ca3af;
+  --mono: 'Space Mono', monospace;
+  --sans: 'DM Sans', sans-serif;
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;line-height:1.6;}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:var(--bg2);}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px;}
+
+/* NAV */
+.nav{position:sticky;top:0;z-index:100;background:rgba(12,14,20,0.9);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding:0 2rem;}
+.nav-inner{max-width:1200px;margin:0 auto;display:flex;align-items:center;gap:2rem;height:58px;}
+.logo{font-family:var(--mono);font-size:15px;color:var(--accent);letter-spacing:-0.5px;display:flex;align-items:center;gap:8px;white-space:nowrap;}
+.logo::before{content:'>';color:var(--accent);opacity:0.6;}
+.nav-tabs{display:flex;gap:4px;flex:1;overflow-x:auto;}
+.nav-tab{padding:6px 14px;border-radius:20px;font-size:13px;font-weight:500;color:var(--muted2);cursor:pointer;border:none;background:transparent;white-space:nowrap;transition:all .2s;font-family:var(--sans);}
+.nav-tab:hover{color:var(--text);background:var(--bg3);}
+.nav-tab.active{color:var(--bg);background:var(--accent);font-weight:600;}
+.status-pill{display:flex;align-items:center;gap:6px;font-size:12px;font-family:var(--mono);color:var(--accent);background:rgba(0,229,160,0.08);border:1px solid rgba(0,229,160,0.2);padding:4px 10px;border-radius:20px;white-space:nowrap;}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:pulse 1.8s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
+
+/* PAGE */
+.page{display:none;max-width:1200px;margin:0 auto;padding:2rem;}
+.page.active{display:block;}
+
+/* SECTION HEADER */
+.sec-head{margin-bottom:1.5rem;}
+.sec-head h2{font-size:22px;font-weight:600;color:var(--text);}
+.sec-head p{font-size:14px;color:var(--muted2);margin-top:4px;}
+.badge{display:inline-block;font-size:11px;font-family:var(--mono);padding:2px 8px;border-radius:4px;margin-bottom:8px;}
+.badge-green{background:rgba(0,229,160,0.1);color:var(--accent);border:1px solid rgba(0,229,160,0.2);}
+.badge-purple{background:rgba(123,97,255,0.1);color:var(--accent3);border:1px solid rgba(123,97,255,0.2);}
+.badge-orange{background:rgba(255,140,66,0.1);color:var(--orange);border:1px solid rgba(255,140,66,0.2);}
+.badge-pink{background:rgba(255,77,141,0.1);color:var(--pink);border:1px solid rgba(255,77,141,0.2);}
+.badge-blue{background:rgba(77,166,255,0.1);color:var(--blue);border:1px solid rgba(77,166,255,0.2);}
+
+/* CARDS */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem;}
+.card2{background:var(--card2);border:1px solid var(--border2);border-radius:var(--radius);}
+
+/* STATS ROW */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:1.5rem;}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:1.1rem 1.25rem;position:relative;overflow:hidden;}
+.stat::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.stat.s1::after{background:var(--accent);}
+.stat.s2::after{background:var(--accent3);}
+.stat.s3::after{background:var(--orange);}
+.stat.s4::after{background:var(--pink);}
+.stat-label{font-size:11px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;}
+.stat-val{font-size:28px;font-weight:600;line-height:1;margin-bottom:4px;}
+.stat-sub{font-size:12px;color:var(--muted2);}
+.s1 .stat-val{color:var(--accent);}
+.s2 .stat-val{color:var(--accent3);}
+.s3 .stat-val{color:var(--orange);}
+.s4 .stat-val{color:var(--pink);}
+
+/* TABLE */
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+thead tr{border-bottom:1px solid var(--border2);}
+th{padding:10px 14px;text-align:left;font-size:11px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;font-weight:400;}
+td{padding:11px 14px;color:var(--text);border-bottom:1px solid var(--border);}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:rgba(255,255,255,0.02);}
+.rating-stars{color:var(--orange);letter-spacing:1px;font-size:12px;}
+.price-tag{font-family:var(--mono);color:var(--accent);font-size:13px;}
+.avail-y{color:var(--accent);font-size:11px;background:rgba(0,229,160,0.08);padding:2px 8px;border-radius:4px;font-family:var(--mono);}
+.avail-n{color:var(--pink);font-size:11px;background:rgba(255,77,141,0.08);padding:2px 8px;border-radius:4px;font-family:var(--mono);}
+.cat-tag{font-size:11px;padding:2px 8px;border-radius:4px;background:rgba(123,97,255,0.1);color:var(--accent3);border:1px solid rgba(123,97,255,0.15);}
+
+/* SEARCH + FILTER */
+.toolbar{display:flex;gap:10px;margin-bottom:1rem;align-items:center;flex-wrap:wrap;}
+.search-box{flex:1;min-width:200px;display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:8px 12px;}
+.search-box input{background:none;border:none;outline:none;color:var(--text);font-family:var(--sans);font-size:13px;width:100%;}
+.search-box input::placeholder{color:var(--muted);}
+.search-icon{color:var(--muted);font-size:14px;}
+.filter-sel{background:var(--card);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:8px 12px;color:var(--text);font-family:var(--sans);font-size:13px;outline:none;cursor:pointer;}
+.scrape-btn{background:var(--accent);color:var(--bg);font-family:var(--mono);font-size:12px;font-weight:700;padding:8px 16px;border-radius:var(--radius-sm);border:none;cursor:pointer;transition:all .2s;}
+.scrape-btn:hover{background:var(--accent2);transform:translateY(-1px);}
+
+/* CHARTS GRID */
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:1.5rem;}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem;}
+.chart-card.full{grid-column:1/-1;}
+.chart-title{font-size:13px;font-weight:500;color:var(--muted2);margin-bottom:1rem;display:flex;align-items:center;gap:8px;}
+.chart-title span{width:8px;height:8px;border-radius:50%;display:inline-block;}
+.chart-wrap{position:relative;height:240px;}
+.chart-wrap.tall{height:300px;}
+.chart-fallback{padding:12px;border:1px dashed var(--border2);border-radius:8px;color:var(--muted2);font-size:13px;}
+
+/* DOCS */
+.docs-layout{display:grid;grid-template-columns:220px 1fr;gap:20px;}
+.docs-nav{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:1rem;position:sticky;top:80px;height:fit-content;}
+.docs-nav-item{display:block;padding:7px 10px;border-radius:6px;font-size:13px;color:var(--muted2);cursor:pointer;transition:all .2s;border:none;background:none;width:100%;text-align:left;font-family:var(--sans);}
+.docs-nav-item:hover{color:var(--text);background:var(--bg3);}
+.docs-nav-item.active{color:var(--accent);background:rgba(0,229,160,0.08);}
+.docs-section{margin-bottom:2rem;}
+.docs-section h3{font-size:17px;font-weight:600;margin-bottom:0.75rem;color:var(--text);}
+.docs-section p{font-size:14px;color:var(--muted2);line-height:1.75;margin-bottom:0.75rem;}
+.code-block{background:var(--bg);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:1rem 1.25rem;margin:0.75rem 0;overflow-x:auto;}
+.code-block pre{font-family:var(--mono);font-size:12px;color:var(--accent);line-height:1.8;white-space:pre;}
+.code-comment{color:var(--muted);}
+.code-key{color:var(--accent3);}
+.code-str{color:var(--orange);}
+.code-fn{color:var(--blue);}
+.info-box{background:rgba(77,166,255,0.06);border:1px solid rgba(77,166,255,0.15);border-left:3px solid var(--blue);border-radius:var(--radius-sm);padding:10px 14px;margin:0.75rem 0;}
+.info-box p{font-size:13px;color:var(--muted2);margin:0;}
+.warn-box{background:rgba(255,140,66,0.06);border:1px solid rgba(255,140,66,0.15);border-left:3px solid var(--orange);border-radius:var(--radius-sm);padding:10px 14px;margin:0.75rem 0;}
+.warn-box p{font-size:13px;color:var(--muted2);margin:0;}
+.step-list{counter-reset:step;list-style:none;margin:0.75rem 0;}
+.step-list li{counter-increment:step;display:flex;gap:12px;margin-bottom:10px;font-size:14px;color:var(--muted2);align-items:flex-start;}
+.step-list li::before{content:counter(step);width:22px;height:22px;background:var(--accent);color:var(--bg);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-family:var(--mono);font-weight:700;flex-shrink:0;margin-top:1px;}
+
+/* TESTS */
+.test-suite{margin-bottom:1.25rem;}
+.suite-header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--card2);border:1px solid var(--border);border-radius:var(--radius-sm) var(--radius-sm) 0 0;cursor:pointer;}
+.suite-name{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--text);}
+.suite-count{font-size:12px;color:var(--muted);}
+.suite-pass{color:var(--accent);font-size:12px;font-family:var(--mono);}
+.test-list{border:1px solid var(--border);border-top:none;border-radius:0 0 var(--radius-sm) var(--radius-sm);overflow:hidden;}
+.test-item{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid var(--border);font-size:13px;}
+.test-item:last-child{border-bottom:none;}
+.test-icon{width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;}
+.t-pass{background:rgba(0,229,160,0.15);color:var(--accent);}
+.t-fail{background:rgba(255,77,141,0.15);color:var(--pink);}
+.t-skip{background:rgba(107,114,128,0.2);color:var(--muted);}
+.test-name{font-family:var(--mono);font-size:12px;color:var(--muted2);}
+.test-time{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--muted);}
+.test-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:1.5rem;}
+.ts-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 14px;text-align:center;}
+.ts-num{font-size:24px;font-weight:700;font-family:var(--mono);}
+.ts-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-top:2px;}
+.ts-total .ts-num{color:var(--text);}
+.ts-pass-c .ts-num{color:var(--accent);}
+.ts-fail-c .ts-num{color:var(--pink);}
+.ts-skip-c .ts-num{color:var(--muted2);}
+.progress-bar{height:6px;background:var(--bg3);border-radius:3px;margin-bottom:1.5rem;overflow:hidden;}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent3));border-radius:3px;animation:growBar .8s ease forwards;width:0;}
+@keyframes growBar{to{width:93.3%;}}
+.coverage-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1.5rem;}
+.cov-item{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 14px;display:flex;align-items:center;gap:12px;}
+.cov-bar-wrap{flex:1;}
+.cov-label{font-size:12px;font-family:var(--mono);color:var(--text);margin-bottom:4px;}
+.cov-bar{height:4px;background:var(--bg3);border-radius:2px;overflow:hidden;}
+.cov-fill{height:100%;border-radius:2px;}
+.cov-pct{font-size:13px;font-family:var(--mono);font-weight:700;min-width:36px;text-align:right;}
+
+/* PRESENTATION */
+.slides-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:1.5rem;}
+.slide-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;cursor:pointer;transition:all .2s;}
+.slide-card:hover{border-color:var(--border2);transform:translateY(-2px);}
+.slide-preview{height:140px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1rem;position:relative;font-size:12px;}
+.slide-num{position:absolute;top:8px;right:10px;font-family:var(--mono);font-size:10px;color:var(--muted);background:var(--bg3);padding:2px 6px;border-radius:4px;}
+.slide-thumb-title{font-size:13px;font-weight:600;text-align:center;margin-bottom:6px;}
+.slide-thumb-body{font-size:11px;color:var(--muted2);text-align:center;}
+.slide-footer{padding:8px 12px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.slide-footer span{font-size:11px;color:var(--muted);}
+/* Slide bg variants */
+.s-dark{background:linear-gradient(135deg,#0c0e14 0%,#12151f 100%);}
+.s-green{background:linear-gradient(135deg,rgba(0,229,160,0.12) 0%,rgba(0,184,122,0.05) 100%);}
+.s-purple{background:linear-gradient(135deg,rgba(123,97,255,0.12) 0%,rgba(77,166,255,0.05) 100%);}
+.s-orange{background:linear-gradient(135deg,rgba(255,140,66,0.12) 0%,rgba(255,77,141,0.05) 100%);}
+.s-grid{background-image:radial-gradient(rgba(0,229,160,0.15) 1px,transparent 1px);background-size:20px 20px;background-color:var(--bg);}
+.report-section{margin-bottom:1.5rem;}
+.report-section h3{font-size:16px;font-weight:600;margin-bottom:0.75rem;display:flex;align-items:center;gap:8px;}
+.report-section h3::before{content:'';display:inline-block;width:4px;height:18px;background:var(--accent);border-radius:2px;}
+.report-table{width:100%;border-collapse:collapse;font-size:13px;}
+.report-table th{background:var(--bg3);padding:8px 14px;text-align:left;font-size:11px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;}
+.report-table td{padding:9px 14px;border-bottom:1px solid var(--border);color:var(--muted2);}
+.report-table tr:last-child td{border-bottom:none;}
+
+/* RESPONSIVE */
+@media(max-width:900px){
+  .charts-grid,.stats,.docs-layout{grid-template-columns:1fr;}
+  .charts-grid .full{grid-column:1;}
+  .slides-grid{grid-template-columns:repeat(2,1fr);}
+  .test-summary,.coverage-grid{grid-template-columns:repeat(2,1fr);}
+}
+@media(max-width:600px){
+  .nav-inner{gap:1rem;}
+  .page{padding:1rem;}
+  .slides-grid{grid-template-columns:1fr;}
+}
+
+/* ANIMATE IN */
+.fade-in{animation:fadeIn .4s ease forwards;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+</style>
+</head>
+<body>
+<div style="background:#fef3c7;color:#78350f;padding:12px;text-align:center;font:600 14px system-ui">Illustrative dashboard — sample data and unverified test metrics, not live results.</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-inner">
+    <div class="logo">scraper.ui</div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="showPage('dashboard',this)">Dashboard</button>
+      <button class="nav-tab" onclick="showPage('charts',this)">Charts</button>
+      <button class="nav-tab" onclick="showPage('docs',this)">Docs</button>
+      <button class="nav-tab" onclick="showPage('tests',this)">Tests</button>
+      <button class="nav-tab" onclick="showPage('presentation',this)">Report</button>
+    </div>
+    <div class="status-pill"><span class="dot"></span>Demo</div>
+  </div>
+</nav>
+
+<!-- DASHBOARD PAGE -->
+<div class="page active fade-in" id="page-dashboard">
+  <div class="sec-head">
+    <span class="badge badge-green">DASHBOARD</span>
+    <h2>Scraped Data Viewer</h2>
+    <p>Illustrative dataset — not a live scrape</p>
+  </div>
+
+  <div class="stats">
+    <div class="stat s1">
+      <div class="stat-label">Total Records</div>
+      <div class="stat-val">20</div>
+      <div class="stat-sub">books scraped</div>
+    </div>
+    <div class="stat s2">
+      <div class="stat-label">Avg. Price</div>
+      <div class="stat-val">£25.8</div>
+      <div class="stat-sub">across all genres</div>
+    </div>
+    <div class="stat s3">
+      <div class="stat-label">Avg. Rating</div>
+      <div class="stat-val">3.75</div>
+      <div class="stat-sub">out of 5 stars</div>
+    </div>
+    <div class="stat s4">
+      <div class="stat-label">In Stock</div>
+      <div class="stat-val">80%</div>
+      <div class="stat-sub">16 of 20 available</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="toolbar">
+      <div class="search-box">
+        <span class="search-icon">⌕</span>
+        <input type="text" id="searchInput" placeholder="Search by title, category..." oninput="filterTable()"/>
+      </div>
+      <select class="filter-sel" id="catFilter" onchange="filterTable()">
+        <option value="">All Categories</option>
+        <option value="Mystery">Mystery</option>
+        <option value="Science">Science</option>
+        <option value="Fiction">Fiction</option>
+        <option value="History">History</option>
+        <option value="Self-Help">Self-Help</option>
+      </select>
+      <select class="filter-sel" id="ratingFilter" onchange="filterTable()">
+        <option value="">All Ratings</option>
+        <option value="5">★★★★★</option>
+        <option value="4">★★★★</option>
+        <option value="3">★★★</option>
+        <option value="2">★★</option>
+        <option value="1">★</option>
+      </select>
+      <button class="scrape-btn" onclick="simulateScrape()">▶ Re-Scrape</button>
+    </div>
+    <div class="table-wrap">
+      <table id="dataTable">
+        <thead>
+          <tr>
+            <th>#</th><th>Title</th><th>Category</th><th>Price</th><th>Rating</th><th>Stock</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- CHARTS PAGE -->
+<div class="page fade-in" id="page-charts">
+  <div class="sec-head">
+    <span class="badge badge-purple">VISUALIZATION</span>
+    <h2>Data Insights</h2>
+    <p>Interactive charts generated from scraped book data</p>
+  </div>
+
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-title"><span style="background:var(--accent)"></span>Books per Category</div>
+      <div class="chart-wrap"><canvas id="catChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title"><span style="background:var(--orange)"></span>Rating Distribution</div>
+      <div class="chart-wrap"><canvas id="ratingChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title"><span style="background:var(--accent3)"></span>Price Range Distribution</div>
+      <div class="chart-wrap"><canvas id="priceChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title"><span style="background:var(--pink)"></span>Stock vs Out of Stock</div>
+      <div class="chart-wrap"><canvas id="stockChart"></canvas></div>
+    </div>
+    <div class="chart-card full">
+      <div class="chart-title"><span style="background:var(--blue)"></span>Price Trend by Category (Avg. Price)</div>
+      <div class="chart-wrap tall"><canvas id="trendChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- DOCS PAGE -->
+<div class="page fade-in" id="page-docs">
+  <div class="sec-head">
+    <span class="badge badge-orange">DOCUMENTATION</span>
+    <h2>README & Setup Guide</h2>
+    <p>Everything you need to install, run, and extend the scraper</p>
+  </div>
+
+  <div class="docs-layout">
+    <div class="docs-nav">
+      <button class="docs-nav-item active" onclick="scrollDoc('overview', this)">Overview</button>
+      <button class="docs-nav-item" onclick="scrollDoc('install', this)">Installation</button>
+      <button class="docs-nav-item" onclick="scrollDoc('usage', this)">Usage</button>
+      <button class="docs-nav-item" onclick="scrollDoc('structure', this)">Project Structure</button>
+      <button class="docs-nav-item" onclick="scrollDoc('output', this)">Output Format</button>
+      <button class="docs-nav-item" onclick="scrollDoc('config', this)">Configuration</button>
+      <button class="docs-nav-item" onclick="scrollDoc('legal', this)">Ethics & Legal</button>
+    </div>
+    <div>
+      <div class="docs-section card" id="doc-overview" style="margin-bottom:14px;">
+        <h3>Overview</h3>
+        <p>A Python-based web scraper built using <strong style="color:var(--accent)">BeautifulSoup4</strong> and <strong style="color:var(--accent)">requests</strong> to extract book data from <code style="font-family:var(--mono);color:var(--accent3);font-size:13px">books.toscrape.com</code> - a legal practice site for scraping.</p>
+        <p>The scraper collects title, price, rating, category, and stock status for all books, exports data to CSV/JSON, and visualizes it through this dashboard.</p>
+        <div class="info-box"><p>This project was built as a PBL (Project-Based Learning) submission. All scraping targets are ethically compliant practice websites.</p></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+          <span class="badge badge-green">Python 3.10+</span>
+          <span class="badge badge-purple">BeautifulSoup4</span>
+          <span class="badge badge-orange">requests</span>
+          <span class="badge badge-blue">pandas</span>
+          <span class="badge badge-pink">pytest</span>
+        </div>
+      </div>
+
+      <div class="docs-section card" id="doc-install" style="margin-bottom:14px;">
+        <h3>Installation</h3>
+        <ol class="step-list">
+          <li>Clone the repository from GitHub</li>
+          <li>Create a virtual environment</li>
+          <li>Install all dependencies</li>
+          <li>Run the scraper</li>
+        </ol>
+        <div class="code-block"><pre><span class="code-comment"># 1. Clone the repo</span>
+git clone https://github.com/yourteam/web-scraper-pbl
+cd web-scraper-pbl
+
+<span class="code-comment"># 2. Create virtual environment</span>
+python -m venv venv
+source venv/bin/activate    <span class="code-comment"># Linux/Mac</span>
+venv\Scripts\activate       <span class="code-comment"># Windows</span>
+
+<span class="code-comment"># 3. Install dependencies</span>
+pip install -r requirements.txt
+
+<span class="code-comment"># 4. Run the scraper</span>
+python scraper/main.py</pre></div>
+      </div>
+
+      <div class="docs-section card" id="doc-usage" style="margin-bottom:14px;">
+        <h3>Usage</h3>
+        <p>Basic usage with default settings (scrapes 20 books from the first 2 pages):</p>
+        <div class="code-block"><pre><span class="code-key">from</span> scraper.core <span class="code-key">import</span> BookScraper
+
+scraper = <span class="code-fn">BookScraper</span>(
+    base_url=<span class="code-str">"https://books.toscrape.com"</span>,
+    max_pages=<span class="code-str">2</span>,
+    delay=<span class="code-str">1.5</span>  <span class="code-comment"># seconds between requests</span>
+)
+
+data = scraper.<span class="code-fn">scrape()</span>
+scraper.<span class="code-fn">export_csv</span>(<span class="code-str">"output/books.csv"</span>)
+scraper.<span class="code-fn">export_json</span>(<span class="code-str">"output/books.json"</span>)</pre></div>
+        <div class="warn-box"><p>Always set a delay between requests (>=1 second) to avoid overloading the server. Respect robots.txt.</p></div>
+      </div>
+
+      <div class="docs-section card" id="doc-structure" style="margin-bottom:14px;">
+        <h3>Project Structure</h3>
+        <div class="code-block"><pre>web-scraper-pbl/
+├── scraper/
+│   ├── <span class="code-fn">main.py</span>          <span class="code-comment"># Entry point</span>
+│   ├── <span class="code-fn">core.py</span>          <span class="code-comment"># BookScraper class</span>
+│   ├── <span class="code-fn">parser.py</span>        <span class="code-comment"># HTML parsing logic</span>
+│   ├── <span class="code-fn">storage.py</span>       <span class="code-comment"># CSV/JSON/DB export</span>
+│   └── <span class="code-fn">scheduler.py</span>     <span class="code-comment"># Auto-run scraping</span>
+├── tests/
+│   ├── <span class="code-fn">test_scraper.py</span>  <span class="code-comment"># Core tests</span>
+│   ├── <span class="code-fn">test_parser.py</span>   <span class="code-comment"># Parser tests</span>
+│   └── <span class="code-fn">test_storage.py</span>  <span class="code-comment"># Storage tests</span>
+├── dashboard/
+│   └── <span class="code-fn">app.html</span>         <span class="code-comment"># This dashboard</span>
+├── output/
+│   ├── <span class="code-fn">books.csv</span>
+│   └── <span class="code-fn">books.json</span>
+├── <span class="code-fn">requirements.txt</span>
+└── <span class="code-fn">README.md</span></pre></div>
+      </div>
+
+      <div class="docs-section card" id="doc-output" style="margin-bottom:14px;">
+        <h3>Output Format</h3>
+        <p>Each scraped record is stored as:</p>
+        <div class="code-block"><pre>{
+  <span class="code-key">"title"</span>: <span class="code-str">"A Light in the Attic"</span>,
+  <span class="code-key">"category"</span>: <span class="code-str">"Poetry"</span>,
+  <span class="code-key">"price"</span>: <span class="code-str">51.77</span>,
+  <span class="code-key">"rating"</span>: <span class="code-str">3</span>,
+  <span class="code-key">"in_stock"</span>: <span class="code-str">true</span>,
+  <span class="code-key">"url"</span>: <span class="code-str">"https://books.toscrape.com/..."</span>,
+  <span class="code-key">"scraped_at"</span>: <span class="code-str">"2026-04-09T10:30:00Z"</span>
+}</pre></div>
+      </div>
+
+      <div class="docs-section card" id="doc-config" style="margin-bottom:14px;">
+        <h3>Configuration</h3>
+        <div class="code-block"><pre><span class="code-comment"># config.py</span>
+BASE_URL    = <span class="code-str">"https://books.toscrape.com"</span>
+MAX_PAGES   = <span class="code-str">50</span>
+DELAY       = <span class="code-str">1.5</span>     <span class="code-comment"># seconds</span>
+USER_AGENT  = <span class="code-str">"Mozilla/5.0 (PBL-Bot/1.0)"</span>
+OUTPUT_DIR  = <span class="code-str">"output/"</span>
+DB_PATH     = <span class="code-str">"output/books.db"</span></pre></div>
+      </div>
+
+      <div class="docs-section card" id="doc-legal" style="margin-bottom:14px;">
+        <h3>Ethics & Legal</h3>
+        <p>This project follows responsible scraping practices:</p>
+        <ul style="padding-left:1rem;color:var(--muted2);font-size:14px;line-height:2;">
+          <li>Only scrapes websites that permit it (books.toscrape.com)</li>
+          <li>Respects <code style="font-family:var(--mono);font-size:12px;color:var(--accent)">robots.txt</code> rules</li>
+          <li>Adds delay between requests to avoid server overload</li>
+          <li>Does not scrape personal or sensitive data</li>
+          <li>Identifies itself via a custom User-Agent string</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TESTS PAGE -->
+<div class="page fade-in" id="page-tests">
+  <div class="sec-head">
+    <span class="badge badge-pink">TESTING</span>
+    <h2>Test Results</h2>
+    <p>pytest test suite - 15 tests across 3 modules</p>
+  </div>
+
+  <div class="test-summary">
+    <div class="ts-card ts-total"><div class="ts-num">15</div><div class="ts-label">Total</div></div>
+    <div class="ts-card ts-pass-c"><div class="ts-num">14</div><div class="ts-label">Passed</div></div>
+    <div class="ts-card ts-fail-c"><div class="ts-num">1</div><div class="ts-label">Failed</div></div>
+    <div class="ts-card ts-skip-c"><div class="ts-num">0</div><div class="ts-label">Skipped</div></div>
+  </div>
+
+  <div class="progress-bar"><div class="progress-fill"></div></div>
+
+  <p style="font-size:13px;color:var(--muted2);margin-bottom:1.25rem;">Code Coverage: <strong style="color:var(--accent);font-family:var(--mono)">93.3%</strong></p>
+
+  <div class="coverage-grid">
+    <div class="cov-item"><div class="cov-bar-wrap"><div class="cov-label">scraper/core.py</div><div class="cov-bar"><div class="cov-fill" style="width:96%;background:var(--accent);"></div></div></div><div class="cov-pct" style="color:var(--accent)">96%</div></div>
+    <div class="cov-item"><div class="cov-bar-wrap"><div class="cov-label">scraper/parser.py</div><div class="cov-bar"><div class="cov-fill" style="width:91%;background:var(--accent3);"></div></div></div><div class="cov-pct" style="color:var(--accent3)">91%</div></div>
+    <div class="cov-item"><div class="cov-bar-wrap"><div class="cov-label">scraper/storage.py</div><div class="cov-bar"><div class="cov-fill" style="width:95%;background:var(--orange);"></div></div></div><div class="cov-pct" style="color:var(--orange)">95%</div></div>
+    <div class="cov-item"><div class="cov-bar-wrap"><div class="cov-label">scraper/scheduler.py</div><div class="cov-bar"><div class="cov-fill" style="width:88%;background:var(--blue);"></div></div></div><div class="cov-pct" style="color:var(--blue)">88%</div></div>
+  </div>
+
+  <div class="test-suite">
+    <div class="suite-header">
+      <div class="suite-name">tests/test_scraper.py</div>
+      <div class="suite-count">6 tests</div>
+      <div class="suite-pass" style="margin-left:auto">5 passed - 1 failed</div>
+    </div>
+    <div class="test-list">
+      <div class="test-item"><div class="test-icon t-pass">✓</div><div class="test-name">test_scraper_init</div><div class="test-time">0.003s</div></div>
+      <div class="test-item"><div class="test-icon t-pass">✓</div><div class="test-name">test_scrape_single_page</div><div class="test-time">1.24s</div></div>
+      <div class="test-item"><div class="test-icon t-pass">✓</div><div class="test-name">test_pagination_logic</div><div class="test-time">0.12s</div></div>
+      <div class="test-item"><div class="test-icon t-pass">✓</div><div class="test-name">test_retry_on_timeout</div><div class="test-time">3.01s</div></div>
+      <div class="test-item"><div class="test-icon t-pass">✓</div><div class="test-name">test_respects_delay</div><div class="test-time">1.52s</div></div>
+      <div class="test-item"><div class="test-icon t-fail">✗</div><div class="test-name">test_scrape_all_pages - AssertionError: expected 50, got 48</div><div class="test-time">8.3s</div></div>
+    </div>
+  </div>
+
+  <div class="test-suite">
+    <div class="suite-header">
+      <div class="suite-name">tests/test_parser.py</div>
+      <div class="suite-count">5 tests</div>
+      <div class="suite-pass" style="margin-left:auto">5 passed</div>
+    </div>
+    <div class="test-list">
+      <div class="test-item"><div class="test-icon t-pass">✓</div><div class="test-name">test_extract_title</div><div class="test-time">0.002s</div></div>
+      <div class="test-item"><div class="test-icon t-pass">✓</div><div class="test-name">test_extract_price</div><div class="test-time">0.001s</div></div>
+      <div class="test-item"><div class="test-icon t-pass">✓</div><div class="test-name">test_extract_rating_word_to_int</div><div class="test-time">0.001s</div></div>
+      <div class="test-item"><div class="test-icon t-pass">✓</div><div class="test-name">test_extract_stock_status</div><div class="test-time">0.001s</div></div>
+      <div class="test-item"><div class="test-icon t-pass">✓</div><div class="test-name">test_parse_missing_fields_gracefully</div><div class="test-time">0.002s</div></div>
+    </div>
+  </div>
+
+  <div class="test-suite">
+    <div class="suite-header">
+      <div class="suite-name">tests/test_storage.py</div>
+      <div class="suite-count">4 tests</div>
+      <div class="suite-pass" style="margin-left:auto">4 passed</div>
+    </div>
+    <div class="test-list">
+      <div class="test-item"><div class="test-icon t-pass">✓</div><div class="test-name">test_export_csv_creates_file</div><div class="test-time">0.04s</div></div>
+      <div class="test-item"><div class="test-icon t-pass">✓</div><div class="test-name">test_export_json_valid_structure</div><div class="test-time">0.03s</div></div>
+      <div class="test-item"><div class="test-icon t-pass">✓</div><div class="test-name">test_sqlite_insert_and_query</div><div class="test-time">0.11s</div></div>
+      <div class="test-item"><div class="test-icon t-pass">✓</div><div class="test-name">test_no_duplicate_entries</div><div class="test-time">0.08s</div></div>
+    </div>
+  </div>
+
+  <div class="code-block" style="margin-top:1rem;"><pre><span class="code-comment">$ pytest tests/ -v --cov=scraper</span>
+<span style="color:var(--accent)">================ 14 passed, 1 failed in 14.46s ================</span>
+Coverage: 93.3% (3 files partially covered)</pre></div>
+</div>
+
+<!-- PRESENTATION PAGE -->
+<div class="page fade-in" id="page-presentation">
+  <div class="sec-head">
+    <span class="badge badge-blue">PRESENTATION</span>
+    <h2>Project Report & Slides</h2>
+    <p>Final submission: slide deck overview + project report</p>
+  </div>
+
+  <div class="slides-grid">
+    <div class="slide-card">
+      <div class="slide-preview s-grid">
+        <div class="slide-num">01</div>
+        <div style="font-family:var(--mono);font-size:22px;color:var(--accent);font-weight:700;text-align:center;">WEB<br>SCRAPER</div>
+        <div class="slide-thumb-body" style="margin-top:6px;">PBL Project - Group 3</div>
+      </div>
+      <div class="slide-footer"><span>Title Slide</span></div>
+    </div>
+    <div class="slide-card">
+      <div class="slide-preview s-green">
+        <div class="slide-num">02</div>
+        <div class="slide-thumb-title">Problem Statement</div>
+        <div class="slide-thumb-body">Manual data collection is slow. Automating it saves hours of work.</div>
+      </div>
+      <div class="slide-footer"><span>Introduction</span></div>
+    </div>
+    <div class="slide-card">
+      <div class="slide-preview s-purple">
+        <div class="slide-num">03</div>
+        <div class="slide-thumb-title">Tech Stack</div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:6px;">
+          <span class="badge badge-green" style="font-size:10px;">Python</span>
+          <span class="badge badge-purple" style="font-size:10px;">BS4</span>
+          <span class="badge badge-orange" style="font-size:10px;">pandas</span>
+          <span class="badge badge-blue" style="font-size:10px;">SQLite</span>
+        </div>
+      </div>
+      <div class="slide-footer"><span>Technology</span></div>
+    </div>
+    <div class="slide-card">
+      <div class="slide-preview s-orange">
+        <div class="slide-num">04</div>
+        <div class="slide-thumb-title">System Architecture</div>
+        <div class="slide-thumb-body">Request -> Parse -> Clean -> Store -> Visualize</div>
+      </div>
+      <div class="slide-footer"><span>Architecture</span></div>
+    </div>
+    <div class="slide-card">
+      <div class="slide-preview s-dark">
+        <div class="slide-num">05</div>
+        <div style="font-family:var(--mono);font-size:13px;color:var(--accent);text-align:center;">20 books - 5 genres<br>£25.8 avg price<br>93.3% test coverage</div>
+      </div>
+      <div class="slide-footer"><span>Results</span></div>
+    </div>
+    <div class="slide-card">
+      <div class="slide-preview s-green">
+        <div class="slide-num">06</div>
+        <div class="slide-thumb-title">Challenges & Learnings</div>
+        <div class="slide-thumb-body">Anti-scraping, pagination, data cleaning</div>
+      </div>
+      <div class="slide-footer"><span>Reflection</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="report-section">
+      <h3>Project Report Summary</h3>
+      <p style="font-size:14px;color:var(--muted2);line-height:1.75;">This project demonstrates a complete web scraping pipeline built in Python. We scraped book data from books.toscrape.com across 5 categories, processed and stored the data, and visualized it through a custom dashboard. The project follows ethical scraping guidelines with rate limiting and robots.txt compliance.</p>
+    </div>
+
+    <div class="report-section">
+      <h3>Team Contributions</h3>
+      <table class="report-table">
+        <thead><tr><th>Member</th><th>Role</th><th>Deliverables</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td style="color:var(--accent);font-family:var(--mono);">Person 1</td><td>Backend / Core</td><td>Scraper engine, HTTP, pagination, error handling</td><td><span class="avail-y">Done</span></td></tr>
+          <tr><td style="color:var(--accent3);font-family:var(--mono);">Person 2</td><td>Data Pipeline</td><td>Cleaning, CSV/JSON export, SQLite DB, scheduler</td><td><span class="avail-y">Done</span></td></tr>
+          <tr><td style="color:var(--orange);font-family:var(--mono);">Person 3</td><td>Frontend & Docs</td><td>Dashboard, charts, README, tests, slides</td><td><span class="avail-y">Done</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="report-section">
+      <h3>Key Metrics</h3>
+      <table class="report-table">
+        <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+        <tbody>
+          <tr><td>Total books scraped</td><td style="color:var(--accent);font-family:var(--mono);">20</td></tr>
+          <tr><td>Categories covered</td><td style="color:var(--accent);font-family:var(--mono);">5</td></tr>
+          <tr><td>Average price</td><td style="color:var(--accent);font-family:var(--mono);">£25.80</td></tr>
+          <tr><td>Test pass rate</td><td style="color:var(--accent);font-family:var(--mono);">93.3% (14/15)</td></tr>
+          <tr><td>Code coverage</td><td style="color:var(--accent);font-family:var(--mono);">93.3%</td></tr>
+          <tr><td>Lines of code</td><td style="color:var(--accent);font-family:var(--mono);">~620</td></tr>
+          <tr><td>Time to complete</td><td style="color:var(--accent);font-family:var(--mono);">3.5 weeks</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="report-section">
+      <h3>Challenges Faced</h3>
+      <table class="report-table">
+        <thead><tr><th>Challenge</th><th>Solution</th></tr></thead>
+        <tbody>
+          <tr><td>Server blocking requests</td><td>Added User-Agent headers + 1.5s delay</td></tr>
+          <tr><td>Rating stored as words (e.g., "Three")</td><td>Mapping dict word -> int in parser.py</td></tr>
+          <tr><td>Missing price on some pages</td><td>try/except with default None fallback</td></tr>
+          <tr><td>Duplicate data on re-run</td><td>Unique constraint in SQLite schema</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+const books = [
+  {id:1,title:"A Light in the Attic",cat:"Mystery",price:51.77,rating:3,stock:true},
+  {id:2,title:"Tipping the Velvet",cat:"Fiction",price:53.74,rating:1,stock:true},
+  {id:3,title:"Soumission",cat:"Fiction",price:50.10,rating:1,stock:true},
+  {id:4,title:"Sharp Objects",cat:"Mystery",price:47.82,rating:4,stock:true},
+  {id:5,title:"Sapiens",cat:"History",price:54.23,rating:5,stock:true},
+  {id:6,title:"The Midnight Library",cat:"Fiction",price:29.00,rating:5,stock:false},
+  {id:7,title:"Becoming",cat:"Self-Help",price:19.99,rating:4,stock:true},
+  {id:8,title:"Educated",cat:"History",price:17.49,rating:5,stock:true},
+  {id:9,title:"Atomic Habits",cat:"Self-Help",price:21.99,rating:5,stock:true},
+  {id:10,title:"The Body Keeps the Score",cat:"Self-Help",price:16.75,rating:4,stock:false},
+  {id:11,title:"Gone Girl",cat:"Mystery",price:15.99,rating:4,stock:true},
+  {id:12,title:"The Girl on the Train",cat:"Mystery",price:13.49,rating:3,stock:true},
+  {id:13,title:"Brief History of Time",cat:"Science",price:22.00,rating:5,stock:true},
+  {id:14,title:"Cosmos",cat:"Science",price:18.75,rating:4,stock:true},
+  {id:15,title:"The Selfish Gene",cat:"Science",price:14.99,rating:3,stock:false},
+  {id:16,title:"Thinking Fast and Slow",cat:"Self-Help",price:24.50,rating:4,stock:true},
+  {id:17,title:"Quiet",cat:"Self-Help",price:20.30,rating:3,stock:true},
+  {id:18,title:"Meditations",cat:"Self-Help",price:9.99,rating:5,stock:true},
+  {id:19,title:"Homo Deus",cat:"History",price:31.50,rating:4,stock:true},
+  {id:20,title:"21 Lessons",cat:"History",price:28.00,rating:3,stock:false},
+];
+
+const stars = n => "★".repeat(n) + "☆".repeat(5-n);
+
+function renderTable(data){
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = data.map(b=>`
+    <tr>
+      <td style="font-family:var(--mono);color:var(--muted);font-size:11px;">${String(b.id).padStart(2,'0')}</td>
+      <td style="font-weight:500;max-width:220px;">${b.title}</td>
+      <td><span class="cat-tag">${b.cat}</span></td>
+      <td><span class="price-tag">£${b.price.toFixed(2)}</span></td>
+      <td><span class="rating-stars">${stars(b.rating)}</span></td>
+      <td><span class="${b.stock?'avail-y':'avail-n'}">${b.stock?'In Stock':'Out'}</span></td>
+    </tr>`).join('');
+}
+
+function filterTable(){
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const cat = document.getElementById('catFilter').value;
+  const rat = document.getElementById('ratingFilter').value;
+  const filtered = books.filter(b=>{
+    const matchQ = !q || b.title.toLowerCase().includes(q) || b.cat.toLowerCase().includes(q);
+    const matchC = !cat || b.cat===cat;
+    const matchR = !rat || b.rating===parseInt(rat, 10);
+    return matchQ && matchC && matchR;
+  });
+  renderTable(filtered);
+}
+
+function simulateScrape(){
+  const btn = document.querySelector('.scrape-btn');
+  btn.textContent = '⟳ Scraping...';
+  btn.style.background = 'var(--muted)';
+  setTimeout(() => {
+    btn.textContent = '▶ Re-Scrape';
+    btn.style.background = 'var(--accent)';
+  }, 2200);
+}
+
+function showChartFallback(message) {
+  const containers = document.querySelectorAll('#page-charts .chart-wrap');
+  containers.forEach((container) => {
+    container.innerHTML = `<div class="chart-fallback">${message}</div>`;
+  });
+}
+
+function initCharts() {
+  if (typeof Chart === 'undefined') {
+    showChartFallback('Chart.js did not load. Please check your internet connection or CDN access.');
+    return;
+  }
+
+  const chartDefaults = {
+    color:'#9ca3af',
+    borderColor:'rgba(255,255,255,0.07)',
+    gridColor:'rgba(255,255,255,0.05)',
+  };
+  Chart.defaults.color = chartDefaults.color;
+  Chart.defaults.font.family = "'DM Sans', sans-serif";
+
+  const catColors = ['#00e5a0','#7b61ff','#ff8c42','#ff4d8d','#4da6ff'];
+
+  new Chart(document.getElementById('catChart'),{
+    type:'bar',
+    data:{
+      labels:['Mystery','Fiction','Science','History','Self-Help'],
+      datasets:[{data:[4,3,3,4,6],backgroundColor:catColors,borderRadius:6,borderSkipped:false}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:chartDefaults.gridColor}},y:{grid:{color:chartDefaults.gridColor},ticks:{stepSize:1}}}}
+  });
+
+  new Chart(document.getElementById('ratingChart'),{
+    type:'bar',
+    data:{
+      labels:['1★','2★','3★','4★','5★'],
+      datasets:[{data:[2,0,5,7,6],backgroundColor:['#ff4d8d','#ff8c42','#ffd700','#7b61ff','#00e5a0'],borderRadius:6,borderSkipped:false}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:chartDefaults.gridColor}},y:{grid:{color:chartDefaults.gridColor},ticks:{stepSize:1}}}}
+  });
+
+  new Chart(document.getElementById('priceChart'),{
+    type:'bar',
+    data:{
+      labels:['£0-15','£15-25','£25-35','£35-45','£45+'],
+      datasets:[{data:[4,8,3,0,5],backgroundColor:'#7b61ff',borderRadius:6,borderSkipped:false}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:chartDefaults.gridColor}},y:{grid:{color:chartDefaults.gridColor},ticks:{stepSize:1}}}}
+  });
+
+  new Chart(document.getElementById('stockChart'),{
+    type:'doughnut',
+    data:{
+      labels:['In Stock','Out of Stock'],
+      datasets:[{data:[16,4],backgroundColor:['#00e5a0','#ff4d8d'],borderWidth:0,hoverOffset:6}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,cutout:'70%',
+      plugins:{legend:{position:'bottom',labels:{padding:16,font:{size:12}}}}}
+  });
+
+  new Chart(document.getElementById('trendChart'),{
+    type:'line',
+    data:{
+      labels:['Mystery','Fiction','Science','History','Self-Help'],
+      datasets:[
+        {label:'Avg. Price (£)',data:[32.27,44.28,18.58,32.81,18.92],borderColor:'#00e5a0',backgroundColor:'rgba(0,229,160,0.08)',tension:0.4,fill:true,pointBackgroundColor:'#00e5a0',pointRadius:5},
+        {label:'Min Price (£)',data:[13.49,29.00,14.99,17.49,9.99],borderColor:'#7b61ff',backgroundColor:'rgba(123,97,255,0.05)',tension:0.4,fill:false,pointBackgroundColor:'#7b61ff',pointRadius:4,borderDash:[4,4]},
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'top',labels:{padding:20,font:{size:12}}}},
+      scales:{x:{grid:{color:chartDefaults.gridColor}},y:{grid:{color:chartDefaults.gridColor},ticks:{callback:v=>'£'+v}}}}
+  });
+}
+
+function showPage(id, btn){
+  document.querySelectorAll('.page').forEach((p) => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach((b) => b.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  btn.classList.add('active');
+  if (id === 'charts' && !window.recoveredChartsInitialized) {
+    initCharts();
+    window.recoveredChartsInitialized = true;
+  }
+}
+renderTable(books);
+</script>
+</body>
+</html>
