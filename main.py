@@ -1,6 +1,7 @@
 from flask import Flask, request, jsonify, send_from_directory
 import requests
 from bs4 import BeautifulSoup
+from urllib.parse import urljoin, urlsplit
 
 app = Flask(__name__, static_folder='.', static_url_path='')
 
@@ -18,7 +19,8 @@ def scrape():
     if not isinstance(data, dict):
         return jsonify({"success": False, "error": "No JSON data received"}), 400
     url = data.get('url')
-    if not isinstance(url, str) or not url.startswith(('https://', 'http://')):
+    url = url.strip() if isinstance(url, str) else ''
+    if not url.startswith(('https://', 'http://')):
         return jsonify({"success": False, "error": "Valid HTTP(S) URL required"}), 400
     try:
         response = requests.get(url, headers={'User-Agent': 'Mozilla/5.0'}, timeout=20)
@@ -26,7 +28,20 @@ def scrape():
         soup = BeautifulSoup(response.text, 'html.parser')
         page_title = soup.title.get_text(strip=True) if soup.title else "No Title Found"
         paragraphs = [p.get_text(strip=True) for p in soup.find_all('p') if p.get_text(strip=True)][:5]
-        links = [a['href'] for a in soup.find_all('a', href=True) if a['href'].startswith(('http://', 'https://'))][:5]
+        links = []
+        for anchor in soup.find_all('a', href=True):
+            href = anchor['href'].strip()
+            if not href or href.startswith('#'):
+                continue
+            try:
+                absolute = urljoin(response.url, href)
+                parsed = urlsplit(absolute)
+            except ValueError:
+                continue
+            if parsed.scheme in ('http', 'https') and parsed.netloc and absolute not in links:
+                links.append(absolute)
+            if len(links) == 5:
+                break
         return jsonify({"success": True, "title": page_title, "status_code": response.status_code, "sample_content": paragraphs, "top_links": links})
     except requests.exceptions.RequestException:
         return jsonify({"success": False, "error": "Failed to fetch site"}), 502
